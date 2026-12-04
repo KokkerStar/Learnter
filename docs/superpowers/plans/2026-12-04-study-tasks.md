@@ -86,14 +86,14 @@ def test_broken_task_entry_is_skipped(tmp_path):
 **Interfaces:**
 - Consumes: `Task`, `StudyLog.tasks` z Task 1.
 - Produces:
-  - `StudyLog.add_task(title: str, subject: str | None = None, due: date | None = None) -> Task` – rzuca `ValueError` dla pustego tytułu; `id = max(istniejące id, najwyższe task_id w sesjach, 0) + 1`; zapisuje.
+  - `StudyLog.add_task(title: str, subject: str | None = None, due: date | None = None) -> Task` – rzuca `ValueError` dla pustego tytułu; `id` z licznika `next_task_id` zapisanego w pliku (i większe od każdego id użytego w zadaniach i sesjach); zapisuje.
   - `StudyLog.find_task(task_id: int) -> Task | None`
   - `StudyLog.complete_task(task_id: int, when: datetime | None = None) -> Task` – ustawia `done=True`, `done_at`; zapisuje.
   - `StudyLog.delete_task(task_id: int) -> None` – zapisuje; sesje bez zmian.
   - `StudyLog.open_tasks(subject: str | None = None) -> list[Task]` – posortowane wg założenia 4.
   - `StudyLog.seconds_by_task() -> dict[int, int]`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_add_task_assigns_increasing_ids(log):
@@ -122,10 +122,10 @@ def test_seconds_by_task_sums_sessions(log): ...
 def test_delete_task_keeps_sessions(log): ...
 ```
 
-- [ ] **Step 2: Run:** `python -m pytest tests/test_tasks.py -v` → FAIL.
-- [ ] **Step 3: Implement** metody z bloku Interfaces. Tytuł normalizuj tak jak nazwy przedmiotów (`" ".join(title.split())`). Klucz sortowania: `(t.due is None, t.due or "", t.id)`.
-- [ ] **Step 4: Run:** `python -m pytest -v` → PASS.
-- [ ] **Step 5: Commit:** `feat(tasks): add, complete, delete and list tasks`
+- [x] **Step 2: Run:** `python -m pytest tests/test_tasks.py -v` → FAIL.
+- [x] **Step 3: Implement** metody z bloku Interfaces. Tytuł normalizuj tak jak nazwy przedmiotów (`" ".join(title.split())`). Klucz sortowania: `(t.due is None, t.due or "", t.id)`.
+- [x] **Step 4: Run:** `python -m pytest -v` → PASS.
+- [x] **Step 5: Commit:** `feat(tasks): add, complete, delete and list tasks`
 
 ### Task 3: Wpisywanie i wyświetlanie terminów
 
