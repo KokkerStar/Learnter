@@ -233,6 +233,6 @@ def test_interrupted_session_does_not_ask_to_close(log, monkeypatch): ...
 **Files:**
 - Modify: `README.md`
 
-- [ ] **Step 1:** Dodaj punkt „5. Zadania” w sekcji Menu oraz pola `tasks` i `task_id` w przykładzie JSON (wersja 2), z jednym zdaniem o zgodności z plikami w wersji 1.
-- [ ] **Step 2: Run:** `python -m pytest -v` → PASS; ręcznie `python learnter.py` na kopii z przykładowym plikiem v1.
-- [ ] **Step 3: Commit:** `docs: describe study tasks`
+- [x] **Step 1:** Dodaj punkt „5. Zadania” w sekcji Menu oraz pola `tasks` i `task_id` w przykładzie JSON (wersja 2), z jednym zdaniem o zgodności z plikami w wersji 1.
+- [x] **Step 2: Run:** `python -m pytest -v` → PASS; ręcznie `python learnter.py` na kopii z przykładowym plikiem v1.
+- [x] **Step 3: Commit:** `docs: describe study tasks`
