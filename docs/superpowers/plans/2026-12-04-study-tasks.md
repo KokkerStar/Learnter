@@ -182,7 +182,7 @@ def test_format_due(due, expected):
 - Consumes: Task 2 i Task 3.
 - Produces: `render_task_line(number: int, task: Task, spent: int, today: date) -> str`; `manage_tasks(log: StudyLog) -> None`; `MENU` dostaje `("5", "Zadania", manage_tasks)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 def test_task_line_shows_subject_due_and_time():
@@ -199,10 +199,10 @@ def test_manage_tasks_add_then_complete(log, monkeypatch, capsys):
 def test_main_menu_shows_open_task_count(...)  # „Zadania (1 otwarte)”
 ```
 
-- [ ] **Step 2: Run:** `python -m pytest tests/test_tasks_menu.py -v` → FAIL.
-- [ ] **Step 3: Implement.** Dodawanie: tytuł, przedmiot przez istniejące `choose_subject(log)` (Enter = bez przedmiotu), termin przez `parse_due` z ponowieniem pytania przy błędzie (`Nie rozumiem terminu. Spróbuj 10.12, jutro albo +3.`). Odhaczanie/usuwanie: wybór numeru z wyświetlonej listy; usuwanie z `confirm(..., default=False)`. „Pokaż zrobione”: ostatnie 20 wg `done_at`. Licznik w menu: `plural(n, "otwarte", "otwarte", "otwartych")`.
-- [ ] **Step 4: Run:** `python -m pytest -v` → PASS.
-- [ ] **Step 5: Commit:** `feat(tasks): add tasks menu`
+- [x] **Step 2: Run:** `python -m pytest tests/test_tasks_menu.py -v` → FAIL.
+- [x] **Step 3: Implement.** Dodawanie: tytuł, przedmiot przez istniejące `choose_subject(log)` (Enter = bez przedmiotu), termin przez `parse_due` z ponowieniem pytania przy błędzie (`Nie rozumiem terminu. Spróbuj 10.12, jutro albo +3.`). Odhaczanie/usuwanie: wybór numeru z wyświetlonej listy; usuwanie z `confirm(..., default=False)`. „Pokaż zrobione”: ostatnie 20 wg `done_at`. Licznik w menu: `plural(n, "otwarte", "otwarte", "otwartych")`.
+- [x] **Step 4: Run:** `python -m pytest -v` → PASS.
+- [x] **Step 5: Commit:** `feat(tasks): add tasks menu`
 
 ### Task 5: Sesje przypisane do zadań
 
