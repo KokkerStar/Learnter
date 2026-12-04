@@ -136,7 +136,7 @@ def test_delete_task_keeps_sessions(log): ...
 **Interfaces:**
 - Produces: `parse_due(text: str, today: date) -> date | None`; `format_due(due: date, today: date) -> str`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 TODAY = date(2026, 12, 4)
@@ -167,10 +167,10 @@ def test_format_due(due, expected):
     assert format_due(due, TODAY) == expected
 ```
 
-- [ ] **Step 2: Run:** `python -m pytest tests/test_due.py -v` → FAIL.
-- [ ] **Step 3: Implement** obie funkcje; niemożliwe daty łap przez `ValueError` z konstruktora `date`. Dla „za N dni” i „po terminie N …” użyj `plural(n, "dzień", "dni", "dni")`.
-- [ ] **Step 4: Run:** `python -m pytest -v` → PASS.
-- [ ] **Step 5: Commit:** `feat(tasks): parse and show due dates in Polish`
+- [x] **Step 2: Run:** `python -m pytest tests/test_due.py -v` → FAIL.
+- [x] **Step 3: Implement** obie funkcje; niemożliwe daty łap przez `ValueError` z konstruktora `date`. Dla „za N dni” i „po terminie N …” użyj `plural(n, "dzień", "dni", "dni")`.
+- [x] **Step 4: Run:** `python -m pytest -v` → PASS.
+- [x] **Step 5: Commit:** `feat(tasks): parse and show due dates in Polish`
 
 ### Task 4: Menu „Zadania”
 

@@ -171,6 +171,49 @@ def parse_minutes(text: str) -> float | None:
     return None
 
 
+RELATIVE_DAYS = {"dziś": 0, "dzis": 0, "dzisiaj": 0, "jutro": 1, "pojutrze": 2}
+
+
+def parse_due(text: str, today: date) -> date | None:
+    """
+    Turn a due date typed by the user into a date.
+
+    Accepted forms: "2026-12-10", "10.12", "10.12.2026", "dziś"/"dzisiaj",
+    "jutro", "pojutrze" and "+3" (in 3 days). A day and month without a year
+    means the next such day from today. Returns None for anything else,
+    including impossible dates such as 31.02.
+    """
+    text = text.strip().lower()
+    try:
+        if text in RELATIVE_DAYS:
+            return today + timedelta(days=RELATIVE_DAYS[text])
+        if match := re.fullmatch(r"\+(\d{1,4})", text):
+            return today + timedelta(days=int(match[1]))
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+            return date.fromisoformat(text)
+        if match := re.fullmatch(r"(\d{1,2})\.(\d{1,2})\.(\d{4})", text):
+            return date(int(match[3]), int(match[2]), int(match[1]))
+        if match := re.fullmatch(r"(\d{1,2})\.(\d{1,2})", text):
+            day, month = int(match[1]), int(match[2])
+            due = date(today.year, month, day)
+            return due if due >= today else date(today.year + 1, month, day)
+    except ValueError:
+        return None  # impossible date, e.g. 31.02
+    return None
+
+
+def format_due(due: date, today: date) -> str:
+    """'dziś', 'jutro', 'za 5 dni' or 'po terminie 2 dni'."""
+    days = (due - today).days
+    if days == 0:
+        return "dziś"
+    if days == 1:
+        return "jutro"
+    if days > 1:
+        return f"za {plural(days, 'dzień', 'dni', 'dni')}"
+    return f"po terminie {plural(-days, 'dzień', 'dni', 'dni')}"
+
+
 # --------------------------------------------------------------------------- #
 # Data model and storage
 # --------------------------------------------------------------------------- #
