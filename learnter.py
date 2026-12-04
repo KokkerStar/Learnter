@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Learnter: a Forest-style study timer for the terminal.
+Learnter: konsolowy minutnik do nauki w stylu Forest.
 
-Pick a subject, start a countdown, stay focused. Every finished session is
-saved to ``study_log.json`` (date, subject, duration). You can then look at
-total time per subject and at a GitHub-style heatmap of your study days.
+Wybierz przedmiot, uruchom odliczanie i skup się. Każda zakończona sesja
+trafia do ``study_log.json`` (data, przedmiot, czas trwania). Potem możesz
+zobaczyć łączny czas na przedmiot i mapę dni nauki w stylu GitHuba.
 
-Only the Python standard library is used, so there is nothing to install:
+Program korzysta tylko z biblioteki standardowej Pythona, nic nie trzeba instalować:
 
     python learnter.py
 """
@@ -30,7 +30,7 @@ from pathlib import Path
 
 DATA_FILE = Path(__file__).with_name("study_log.json")
 DATA_VERSION = 1
-DEFAULT_SUBJECTS = ["Math", "Programming", "English"]
+DEFAULT_SUBJECTS = ["Matematyka", "Programowanie", "Angielski"]
 DEFAULT_MINUTES = 25            # a classic Pomodoro
 MAX_MINUTES = 12 * 60           # sanity limit for one session
 MIN_SAVED_SECONDS = 60          # interrupted sessions shorter than this are dropped
@@ -40,6 +40,10 @@ MIN_SAVED_SECONDS = 60          # interrupted sessions shorter than this are dro
 HEATMAP_THRESHOLDS = [0, 30, 60, 120]   # level 1: under 30 min, 2: 30-59, 3: 60-119, 4: 120+
 HEATMAP_COLORS = [236, 22, 28, 34, 46]  # 256-colour codes, dark grey to bright green
 HEATMAP_PLAIN = ["·", "░", "▒", "▓", "█"]  # used when colours are off
+
+# Polish labels, fixed here so the output does not depend on the system locale.
+MONTHS_PL = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"]
+WEEKDAYS_PL = ["Pn", "", "Śr", "", "Pt", "", "Nd"]
 
 
 # --------------------------------------------------------------------------- #
@@ -89,9 +93,20 @@ def red(text: str) -> str:
     return color(text, "31")
 
 
-def plural(count: int, word: str) -> str:
-    """plural(1, "day") -> "1 day", plural(3, "day") -> "3 days"."""
-    return f"{count} {word}" + ("" if count == 1 else "s")
+def plural(count: int, one: str, few: str, many: str) -> str:
+    """
+    Polish plural: plural(n, "sesja", "sesje", "sesji").
+
+    1 -> one ("1 sesja"); 2-4, 22-24, 32-34... -> few ("3 sesje");
+    everything else, including 0 and 12-14 -> many ("5 sesji", "12 sesji").
+    """
+    if count == 1:
+        word = one
+    elif count % 10 in (2, 3, 4) and count % 100 not in (12, 13, 14):
+        word = few
+    else:
+        word = many
+    return f"{count} {word}"
 
 
 def format_duration(seconds: float) -> str:
@@ -117,7 +132,7 @@ def ask(prompt: str) -> str:
 
 def confirm(prompt: str, default: bool = True) -> bool:
     """Ask a yes/no question; Enter picks the default."""
-    hint = "[Y/n]" if default else "[y/N]"
+    hint = "[T/n]" if default else "[t/N]"
     while True:
         answer = ask(f"{prompt} {hint} ").lower()
         if not answer:
@@ -126,7 +141,7 @@ def confirm(prompt: str, default: bool = True) -> bool:
             return True
         if answer in ("n", "no", "nie"):
             return False
-        print(red("  Please answer y or n."))
+        print(red("  Odpowiedz t (tak) lub n (nie)."))
 
 
 def parse_minutes(text: str) -> float | None:
@@ -189,10 +204,10 @@ class StudyLog:
             backup = self.path.with_suffix(f".broken-{datetime.now():%Y%m%d-%H%M%S}.json")
             try:
                 self.path.replace(backup)
-                where = f"It was moved to {backup.name}"
+                where = f"Plik przeniesiono do {backup.name}"
             except OSError:
-                where = "It could not be moved aside"
-            print(red(f"! Could not read {self.path.name} ({error}). {where}; starting fresh."))
+                where = "Nie udało się go przenieść"
+            print(red(f"! Nie udało się odczytać {self.path.name} ({error}). {where}; zaczynam od nowa."))
             self.subjects = list(DEFAULT_SUBJECTS)
             self.sessions = []
         # Subjects used in sessions but missing from the list are added back.
@@ -286,11 +301,11 @@ def choose_subject(log: StudyLog, allow_all: bool = False) -> str | None:
     while True:
         print()
         if allow_all:
-            print(f"  {bold('0')}  All subjects")
+            print(f"  {bold('0')}  Wszystkie przedmioty")
         for number, subject in enumerate(log.subjects, start=1):
             print(f"  {bold(str(number))}  {subject}")
-        hint = "number or name" + ("" if allow_all else ", or a new subject")
-        answer = ask(f"\nSubject ({hint}; Enter to cancel): ")
+        hint = "numer lub nazwa" + ("" if allow_all else " albo nowy przedmiot")
+        answer = ask(f"\nPrzedmiot ({hint}; Enter, aby anulować): ")
         if not answer:
             return None
 
@@ -300,7 +315,7 @@ def choose_subject(log: StudyLog, allow_all: bool = False) -> str | None:
                 return ""
             if 1 <= index <= len(log.subjects):
                 return log.subjects[index - 1]
-            print(red(f"  There is no subject number {index}."))
+            print(red(f"  Nie ma przedmiotu o numerze {index}."))
             continue
 
         existing = log.find_subject(answer)
@@ -312,12 +327,12 @@ def choose_subject(log: StudyLog, allow_all: bool = False) -> str | None:
         )
         if suggestion:
             match = log.find_subject(suggestion[0])
-            if confirm(f"  Did you mean {bold(match)}?"):
+            if confirm(f"  Czy chodziło o {bold(match)}?"):
                 return match
         if allow_all:
-            print(red(f"  No subject called '{answer}'."))
+            print(red(f"  Nie ma przedmiotu '{answer}'."))
             continue
-        if confirm(f"  Add '{answer}' as a new subject?"):
+        if confirm(f"  Dodać '{answer}' jako nowy przedmiot?"):
             return log.add_subject(answer)
 
 
@@ -328,16 +343,16 @@ def choose_subject(log: StudyLog, allow_all: bool = False) -> str | None:
 def ask_minutes() -> float | None:
     """Ask for the session length; Enter takes the default."""
     while True:
-        answer = ask(f"Minutes to focus (Enter = {DEFAULT_MINUTES}, e.g. 45, 1h30): ")
+        answer = ask(f"Ile minut nauki (Enter = {DEFAULT_MINUTES}, np. 45, 1h30): ")
         if not answer:
             return DEFAULT_MINUTES
-        if answer.lower() in ("q", "quit", "cancel"):
+        if answer.lower() in ("q", "quit", "cancel", "w", "wyjdź", "anuluj"):
             return None
         minutes = parse_minutes(answer)
         if minutes is None:
-            print(red("  I did not understand that. Try 25, 45m, 1h or 1:30."))
+            print(red("  Nie rozumiem. Spróbuj 25, 45m, 1h albo 1:30."))
         elif not 1 <= minutes <= MAX_MINUTES:
-            print(red(f"  Pick something between 1 and {MAX_MINUTES} minutes."))
+            print(red(f"  Podaj od 1 do {MAX_MINUTES} minut."))
         else:
             return minutes
 
@@ -354,8 +369,8 @@ def run_countdown(subject: str, total_seconds: int) -> tuple[int, bool]:
 
     Returns (seconds studied, whether the countdown finished).
     """
-    print(f"\nFocusing on {bold(subject)} for {format_duration(total_seconds)}. "
-          f"{dim('Press Ctrl+C to give up early.')}\n")
+    print(f"\nNauka: {bold(subject)}, {format_duration(total_seconds)}. "
+          f"{dim('Ctrl+C przerywa sesję.')}\n")
     start = time.monotonic()
     bar_width = 30
     try:
@@ -396,15 +411,15 @@ def start_session(log: StudyLog) -> None:
     studied, completed = run_countdown(subject, planned)
 
     if completed:
-        print(green(f"🌳 Done! {format_duration(studied)} of {subject}. Your tree has grown.")
-              if USE_COLOR else f"Done! {format_duration(studied)} of {subject}.")
+        print(green(f"🌳 Gotowe! {format_duration(studied)}: {subject}. Twoje drzewko urosło.")
+              if USE_COLOR else f"Gotowe! {format_duration(studied)}: {subject}.")
     else:
-        print(red(f"Stopped after {format_duration(studied)}."))
+        print(red(f"Przerwano po {format_duration(studied)}."))
         if studied < MIN_SAVED_SECONDS:
-            print(dim("  Less than a minute, so nothing was saved."))
+            print(dim("  Mniej niż minuta, więc nic nie zapisano."))
             return
-        if not confirm(f"  Save the {format_duration(studied)} you studied?"):
-            print(dim("  Not saved."))
+        if not confirm(f"  Zapisać {format_duration(studied)} nauki?"):
+            print(dim("  Nie zapisano."))
             return
 
     log.add_session(Session(
@@ -416,7 +431,7 @@ def start_session(log: StudyLog) -> None:
         completed=completed,
     ))
     today = log.seconds_by_day().get(date.today(), 0)
-    print(f"  Saved. Today so far: {bold(format_duration(today))}.")
+    print(f"  Zapisano. Dzisiaj łącznie: {bold(format_duration(today))}.")
 
 
 # --------------------------------------------------------------------------- #
@@ -427,7 +442,7 @@ def show_stats(log: StudyLog) -> None:
     """Total time per subject, with a bar and share of all study time."""
     totals = log.seconds_by_subject()
     if not totals:
-        print(dim("\nNo sessions yet. Start one from the menu."))
+        print(dim("\nNie ma jeszcze żadnych sesji. Rozpocznij pierwszą z menu."))
         return
 
     counts: dict[str, int] = {}
@@ -439,12 +454,12 @@ def show_stats(log: StudyLog) -> None:
     name_width = max(len(name) for name in totals)
     bar_width = 25
 
-    print(bold("\nTime per subject"))
+    print(bold("\nCzas na przedmiot"))
     for subject, seconds in sorted(totals.items(), key=lambda kv: kv[1], reverse=True):
         length = max(1, round(seconds / longest * bar_width))
         bar = green("█" * length) + " " * (bar_width - length)  # pad outside the colour codes
         share = seconds / grand_total * 100
-        sessions = plural(counts[subject], "session")
+        sessions = plural(counts[subject], "sesja", "sesje", "sesji")
         print(f"  {subject:<{name_width}}  {format_duration(seconds):>8}  "
               f"{bar} {share:4.0f}%  {dim(sessions)}")
 
@@ -452,9 +467,9 @@ def show_stats(log: StudyLog) -> None:
     today = date.today()
     week_start = today - timedelta(days=today.weekday())
     this_week = sum(v for d, v in by_day.items() if week_start <= d <= today)
-    print(f"\n  Total: {bold(format_duration(grand_total))} in {plural(len(log.sessions), 'session')}"
-          f"   Today: {format_duration(by_day.get(today, 0))}"
-          f"   This week: {format_duration(this_week)}")
+    print(f"\n  Razem: {bold(format_duration(grand_total))}, {plural(len(log.sessions), 'sesja', 'sesje', 'sesji')}"
+          f"   Dzisiaj: {format_duration(by_day.get(today, 0))}"
+          f"   Ten tydzień: {format_duration(this_week)}")
 
 
 # --------------------------------------------------------------------------- #
@@ -509,32 +524,31 @@ def render_heatmap(by_day: dict[date, int], today: date, weeks: int) -> list[str
     for week in range(weeks):
         monday = first_monday + timedelta(weeks=week)
         if monday.month != last_month:
-            name = monday.strftime("%b")
+            name = MONTHS_PL[monday.month - 1]
             col = week * 2
             if col + len(name) <= len(month_row) and all(c == " " for c in month_row[max(0, col - 1):col + len(name)]):
                 month_row[col:col + len(name)] = name
             last_month = monday.month
     lines = [" " * label_width + "".join(month_row).rstrip()]
 
-    day_labels = ["Mon", "", "Wed", "", "Fri", "", "Sun"]
     for weekday in range(7):
         cells = []
         for week in range(weeks):
             day = first_monday + timedelta(weeks=week, days=weekday)
             cells.append(" " if day > today else heat_cell(heat_level(by_day.get(day, 0))))
-        lines.append(f"{day_labels[weekday]:<{label_width}}" + " ".join(cells))
+        lines.append(f"{WEEKDAYS_PL[weekday]:<{label_width}}" + " ".join(cells))
 
     legend = " ".join(heat_cell(level) for level in range(5))
     lines.append("")
-    lines.append(" " * label_width + f"Less {legend} More   "
-                 + dim("(0, <30m, <1h, <2h, 2h+ per day)"))
+    lines.append(" " * label_width + f"Mniej {legend} Więcej   "
+                 + dim("(0, <30m, <1h, <2h, 2h+ dziennie)"))
     return lines
 
 
 def show_heatmap(log: StudyLog) -> None:
     """Ask for an optional subject filter and print the yearly heatmap."""
     subject = ""
-    if len(log.subjects) > 1 and confirm("Show one subject only?", default=False):
+    if len(log.subjects) > 1 and confirm("Pokazać tylko jeden przedmiot?", default=False):
         subject = choose_subject(log, allow_all=True) or ""
 
     by_day = log.seconds_by_day(subject or None)
@@ -543,7 +557,7 @@ def show_heatmap(log: StudyLog) -> None:
     columns = shutil.get_terminal_size((100, 24)).columns
     weeks = max(4, min(53, (columns - 6) // 2))
 
-    title = f"Study time, last {weeks} weeks" + (f": {subject}" if subject else "")
+    title = f"Czas nauki ({plural(weeks, 'tydzień', 'tygodnie', 'tygodni')} wstecz)" + (f": {subject}" if subject else "")
     print("\n" + bold(title) + "\n")
     print("\n".join(render_heatmap(by_day, today, weeks)))
 
@@ -551,9 +565,10 @@ def show_heatmap(log: StudyLog) -> None:
     in_range = sum(v for d, v in by_day.items() if first_day <= d <= today)
     active = sum(1 for d, v in by_day.items() if first_day <= d <= today and v > 0)
     current, longest = streaks(by_day, today)
-    print(f"\n  {bold(format_duration(in_range))} over {plural(active, 'day')}"
-          f"   Current streak: {plural(current, 'day')}"
-          f"   Longest streak: {plural(longest, 'day')}")
+    days = ("dzień", "dni", "dni")
+    print(f"\n  {bold(format_duration(in_range))} przez {plural(active, *days)}"
+          f"   Obecna seria: {plural(current, *days)}"
+          f"   Najdłuższa seria: {plural(longest, *days)}")
 
 
 # --------------------------------------------------------------------------- #
@@ -562,24 +577,24 @@ def show_heatmap(log: StudyLog) -> None:
 
 def manage_subjects(log: StudyLog) -> None:
     while True:
-        print(bold("\nSubjects: ") + (", ".join(log.subjects) or dim("none")))
-        print("  1  Add a subject\n  2  Remove a subject\n  0  Back")
+        print(bold("\nPrzedmioty: ") + (", ".join(log.subjects) or dim("brak")))
+        print("  1  Dodaj przedmiot\n  2  Usuń przedmiot\n  0  Wróć")
         choice = ask("> ")
         if choice in ("", "0"):
             return
         if choice == "1":
-            name = ask("New subject name: ")
+            name = ask("Nazwa nowego przedmiotu: ")
             if name:
                 existing = log.find_subject(name)
                 added = log.add_subject(name)
-                print(dim(f"  '{added}' already exists.") if existing else green(f"  Added '{added}'."))
+                print(dim(f"  '{added}' już istnieje.") if existing else green(f"  Dodano '{added}'."))
         elif choice == "2":
             name = choose_subject(log, allow_all=False) if log.subjects else None
-            if name and confirm(f"  Remove '{name}' from the list? Past sessions are kept.", default=False):
+            if name and confirm(f"  Usunąć '{name}' z listy? Dawne sesje zostaną zachowane.", default=False):
                 log.remove_subject(name)
-                print(green(f"  Removed '{name}'."))
+                print(green(f"  Usunięto '{name}'."))
         else:
-            print(red("  Pick 1, 2 or 0."))
+            print(red("  Wybierz 1, 2 lub 0."))
 
 
 # --------------------------------------------------------------------------- #
@@ -587,39 +602,39 @@ def manage_subjects(log: StudyLog) -> None:
 # --------------------------------------------------------------------------- #
 
 MENU = [
-    ("1", "Start a study session", start_session),
-    ("2", "Statistics per subject", show_stats),
-    ("3", "Heatmap of study days", show_heatmap),
-    ("4", "Manage subjects", manage_subjects),
+    ("1", "Rozpocznij sesję nauki", start_session),
+    ("2", "Statystyki przedmiotów", show_stats),
+    ("3", "Mapa dni nauki", show_heatmap),
+    ("4", "Zarządzaj przedmiotami", manage_subjects),
 ]
 
 
 def main() -> None:
     log = StudyLog()
-    print(bold(green("\n  Learnter")) + dim("  · grow your focus, one session at a time"))
+    print(bold(green("\n  Learnter")) + dim("  · rozwijaj skupienie, sesja po sesji"))
     while True:
         print()
         for key, label, _ in MENU:
             print(f"  {bold(key)}  {label}")
-        print(f"  {bold('0')}  Quit")
+        print(f"  {bold('0')}  Wyjdź")
         choice = ask("> ").lower()
-        if choice in ("0", "q", "quit", "exit"):
-            print(dim("See you next session."))
+        if choice in ("0", "q", "quit", "exit", "w", "wyjdź"):
+            print(dim("Do zobaczenia na następnej sesji."))
             return
         action = next((fn for key, _, fn in MENU if key == choice), None)
         if action is None:
-            print(red("  Pick one of the numbers above."))
+            print(red("  Wybierz jeden z numerów powyżej."))
             continue
         try:
             action(log)
         except KeyboardInterrupt:
-            print(dim("\n  Cancelled."))
+            print(dim("\n  Anulowano."))
         except OSError as error:
-            print(red(f"  Could not save to {log.path.name}: {error}"))
+            print(red(f"  Nie udało się zapisać do {log.path.name}: {error}"))
 
 
 if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print(dim("\nBye."))
+        print(dim("\nNa razie!"))
