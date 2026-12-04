@@ -48,7 +48,7 @@
 **Interfaces:**
 - Produces: `@dataclass Task(id: int, title: str, subject: str | None, due: str | None, done: bool, created: str, done_at: str | None)`; `Session.task_id: int | None = None` (ostatnie pole, z domyślną wartością); `StudyLog.tasks: list[Task]`; `DATA_VERSION = 2`.
 
-- [ ] **Step 1: Write the failing tests** (fixture `log` = `StudyLog(tmp_path / "study_log.json")`)
+- [x] **Step 1: Write the failing tests** (fixture `log` = `StudyLog(tmp_path / "study_log.json")`)
 
 ```python
 def test_v1_file_loads_with_no_tasks(tmp_path):
@@ -72,10 +72,10 @@ def test_broken_task_entry_is_skipped(tmp_path):
     assert not list(tmp_path.glob("*.broken-*"))
 ```
 
-- [ ] **Step 2: Run:** `python -m pytest tests/test_storage.py -v` → FAIL (`Task` nie istnieje).
-- [ ] **Step 3: Implement** `Task`, `Session.task_id`, `StudyLog._task_from_dict(item: dict) -> Task` (rzuca `KeyError/ValueError/TypeError` dla złego wpisu), w `load()` pomijaj złe wpisy zadań pojedynczo i wypisz jedno ostrzeżenie `! Pominięto N uszkodzonych zadań.`; `save()` zapisuje `"tasks"`.
-- [ ] **Step 4: Run:** `python -m pytest -v` → PASS (także stare testy).
-- [ ] **Step 5: Commit:** `feat(tasks): store tasks in study_log.json (version 2)`
+- [x] **Step 2: Run:** `python -m pytest tests/test_storage.py -v` → FAIL (`Task` nie istnieje).
+- [x] **Step 3: Implement** `Task`, `Session.task_id`, `StudyLog._task_from_dict(item: dict) -> Task` (rzuca `KeyError/ValueError/TypeError` dla złego wpisu), w `load()` pomijaj złe wpisy zadań pojedynczo i wypisz jedno ostrzeżenie `! Pominięto N uszkodzonych zadań.`; `save()` zapisuje `"tasks"`.
+- [x] **Step 4: Run:** `python -m pytest -v` → PASS (także stare testy).
+- [x] **Step 5: Commit:** `feat(tasks): store tasks in study_log.json (version 2)`
 
 ### Task 2: Operacje na zadaniach w StudyLog
 
