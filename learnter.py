@@ -765,6 +765,123 @@ def manage_subjects(log: StudyLog) -> None:
 
 
 # --------------------------------------------------------------------------- #
+# Managing tasks
+# --------------------------------------------------------------------------- #
+
+DONE_TASKS_SHOWN = 20
+
+
+def render_task_line(number: int, task: Task, spent: int, today: date) -> str:
+    """One row of the task list: number, title, subject, due date, time studied."""
+    parts = [f"  {bold(str(number))}  {task.title}"]
+    if task.subject:
+        parts.append(dim(f"[{task.subject}]"))
+    if task.due:
+        try:
+            due_text = format_due(date.fromisoformat(task.due), today)
+        except ValueError:
+            due_text = task.due  # hand-edited date: show it as it is
+        parts.append(red(due_text) if due_text.startswith("po terminie") else due_text)
+    if spent > 0:
+        parts.append(green(format_duration(spent)))
+    return "  ".join(parts)
+
+
+def show_open_tasks(log: StudyLog) -> list[Task]:
+    """Print the numbered list of open tasks and return it in the same order."""
+    tasks = log.open_tasks()
+    if not tasks:
+        print(dim("  Brak otwartych zadań."))
+        return tasks
+    spent = log.seconds_by_task()
+    today = date.today()
+    for number, task in enumerate(tasks, start=1):
+        print(render_task_line(number, task, spent.get(task.id, 0), today))
+    return tasks
+
+
+def pick_task(tasks: list[Task], prompt: str) -> Task | None:
+    """Ask for a number from the list just shown; Enter cancels."""
+    if not tasks:
+        return None
+    answer = ask(prompt)
+    if not answer:
+        return None
+    if answer.isdigit() and 1 <= int(answer) <= len(tasks):
+        return tasks[int(answer) - 1]
+    print(red(f"  Nie ma zadania o numerze {answer}."))
+    return None
+
+
+def ask_due() -> date | None:
+    """Ask for an optional due date until it is understood; Enter means none."""
+    while True:
+        answer = ask("Termin (np. 10.12, jutro, +3; Enter = bez terminu): ")
+        if not answer:
+            return None
+        due = parse_due(answer, date.today())
+        if due is not None:
+            return due
+        print(red("  Nie rozumiem terminu. Spróbuj 10.12, jutro albo +3."))
+
+
+def add_task_dialog(log: StudyLog) -> None:
+    title = ask("Nazwa zadania (Enter, aby anulować): ")
+    if not " ".join(title.split()):
+        return
+    print(dim("  Przedmiot zadania (Enter = bez przedmiotu):"))
+    subject = choose_subject(log)
+    due = ask_due()
+    task = log.add_task(title, subject=subject, due=due)
+    print(green(f"  Dodano zadanie '{task.title}'."))
+
+
+def show_done_tasks(log: StudyLog) -> None:
+    done = sorted((t for t in log.tasks if t.done), key=lambda t: t.done_at or "", reverse=True)
+    if not done:
+        print(dim("  Nie ma jeszcze zrobionych zadań."))
+        return
+    spent = log.seconds_by_task()
+    more = f" (ostatnie {DONE_TASKS_SHOWN} z {len(done)})" if len(done) > DONE_TASKS_SHOWN else ""
+    print(bold(f"\nZrobione zadania{more}:"))
+    for task in done[:DONE_TASKS_SHOWN]:
+        when = (task.done_at or "")[:10]
+        extra = [dim(f"[{task.subject}]")] if task.subject else []
+        if spent.get(task.id):
+            extra.append(green(format_duration(spent[task.id])))
+        print("  ".join([f"  ✓  {task.title}", *extra, dim(when)]))
+
+
+def manage_tasks(log: StudyLog) -> None:
+    """The "Zadania" menu: list open tasks, add, complete, delete, show done."""
+    while True:
+        print(bold("\nOtwarte zadania:"))
+        tasks = show_open_tasks(log)
+        print("\n  1  Dodaj zadanie\n  2  Oznacz jako zrobione\n  3  Usuń zadanie"
+              "\n  4  Pokaż zrobione\n  0  Wróć")
+        choice = ask("> ")
+        if choice in ("", "0"):
+            return
+        if choice == "1":
+            add_task_dialog(log)
+        elif choice == "2":
+            task = pick_task(tasks, "Które zadanie jest zrobione? (numer; Enter, aby anulować): ")
+            if task:
+                log.complete_task(task.id)
+                print(green(f"  Zrobione: '{task.title}'. Brawo!"))
+        elif choice == "3":
+            task = pick_task(tasks, "Które zadanie usunąć? (numer; Enter, aby anulować): ")
+            if task and confirm(f"  Usunąć zadanie '{task.title}'? Sesje nauki zostaną zachowane.",
+                                default=False):
+                log.delete_task(task.id)
+                print(green(f"  Usunięto '{task.title}'."))
+        elif choice == "4":
+            show_done_tasks(log)
+        else:
+            print(red("  Wybierz 1, 2, 3, 4 lub 0."))
+
+
+# --------------------------------------------------------------------------- #
 # Main menu
 # --------------------------------------------------------------------------- #
 
@@ -773,16 +890,24 @@ MENU = [
     ("2", "Statystyki przedmiotów", show_stats),
     ("3", "Mapa dni nauki", show_heatmap),
     ("4", "Zarządzaj przedmiotami", manage_subjects),
+    ("5", "Zadania", manage_tasks),
 ]
 
 
-def main() -> None:
-    log = StudyLog()
+def menu_label(key: str, label: str, log: StudyLog) -> str:
+    """Menu text; the tasks entry also shows how many tasks are open."""
+    if key == "5" and (count := len(log.open_tasks())):
+        return f"{label} ({plural(count, 'otwarte', 'otwarte', 'otwartych')})"
+    return label
+
+
+def main(log: StudyLog | None = None) -> None:
+    log = log or StudyLog()
     print(bold(green("\n  Learnter")) + dim("  · rozwijaj skupienie, sesja po sesji"))
     while True:
         print()
         for key, label, _ in MENU:
-            print(f"  {bold(key)}  {label}")
+            print(f"  {bold(key)}  {menu_label(key, label, log)}")
         print(f"  {bold('0')}  Wyjdź")
         choice = ask("> ").lower()
         if choice in ("0", "q", "quit", "exit", "w", "wyjdź"):
