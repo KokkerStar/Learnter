@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# Personal study data (remove this line to back it up in git)
+study_log.json
+study_log.broken-*.json
+study_log.tmp
