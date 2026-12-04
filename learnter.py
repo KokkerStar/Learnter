@@ -570,6 +570,7 @@ def start_session(log: StudyLog) -> None:
     subject = choose_subject(log)
     if subject is None:
         return
+    task = choose_task(log, subject)
     minutes = ask_minutes()
     if minutes is None:
         return
@@ -596,9 +597,13 @@ def start_session(log: StudyLog) -> None:
         duration_seconds=studied,
         planned_seconds=planned,
         completed=completed,
+        task_id=task.id if task else None,
     ))
     today = log.seconds_by_day().get(date.today(), 0)
     print(f"  Zapisano. Dzisiaj łącznie: {bold(format_duration(today))}.")
+    if task and completed and confirm(f"  Czy zadanie '{task.title}' jest skończone?", default=False):
+        log.complete_task(task.id)
+        print(green(f"  Zrobione: '{task.title}'. Brawo!"))
 
 
 # --------------------------------------------------------------------------- #
@@ -811,6 +816,28 @@ def pick_task(tasks: list[Task], prompt: str) -> Task | None:
         return tasks[int(answer) - 1]
     print(red(f"  Nie ma zadania o numerze {answer}."))
     return None
+
+
+def choose_task(log: StudyLog, subject: str) -> Task | None:
+    """
+    Offer the subject's open tasks before a session. Returns the chosen task,
+    or None for Enter or when the subject has no open tasks (no question then).
+    """
+    tasks = log.open_tasks(subject)
+    if not tasks:
+        return None
+    print(bold(f"\nOtwarte zadania: {subject}"))
+    spent = log.seconds_by_task()
+    today = date.today()
+    for number, task in enumerate(tasks, start=1):
+        print(render_task_line(number, task, spent.get(task.id, 0), today))
+    while True:
+        answer = ask("Zadanie (numer; Enter = bez zadania): ")
+        if not answer:
+            return None
+        if answer.isdigit() and 1 <= int(answer) <= len(tasks):
+            return tasks[int(answer) - 1]
+        print(red(f"  Nie ma zadania o numerze {answer}."))
 
 
 def ask_due() -> date | None:
