@@ -30,7 +30,13 @@ from pathlib import Path
 
 DATA_FILE = Path(__file__).with_name("study_log.json")
 DATA_VERSION = 2                # 2 added tasks; version 1 files still load
-DEFAULT_SUBJECTS = ["Matematyka", "Programowanie", "Angielski"]
+DEFAULT_SUBJECTS = [            # subjects offered on first start; users can add their own
+    "Analiza Matematyczna",
+    "Logika Matematyczna",
+    "Informatyka i Programowanie w Języku Python",
+    "Fizyka",
+    "Język Angielski",
+]
 DEFAULT_MINUTES = 25            # a classic Pomodoro
 MAX_MINUTES = 12 * 60           # sanity limit for one session
 MIN_SAVED_SECONDS = 60          # interrupted sessions shorter than this are dropped
@@ -201,6 +207,7 @@ class StudyLog:
         self.subjects: list[str] = []
         self.sessions: list[Session] = []
         self.tasks: list[Task] = []
+        self.next_task_id = 1   # ids are never reused, even after a task is deleted
         self.load()
 
     # -- persistence -------------------------------------------------------- #
@@ -215,6 +222,8 @@ class StudyLog:
             self.subjects = [str(s) for s in raw.get("subjects", [])]
             self.sessions = [self._session_from_dict(item) for item in raw.get("sessions", [])]
             self.tasks = self._tasks_from_raw(raw.get("tasks", []))
+            stored_next = raw.get("next_task_id", 1)
+            self.next_task_id = stored_next if isinstance(stored_next, int) else 1
         except (OSError, ValueError, TypeError, AttributeError, KeyError) as error:
             backup = self.path.with_suffix(f".broken-{datetime.now():%Y%m%d-%H%M%S}.json")
             try:
@@ -226,6 +235,7 @@ class StudyLog:
             self.subjects = list(DEFAULT_SUBJECTS)
             self.sessions = []
             self.tasks = []
+            self.next_task_id = 1
         # Subjects used in sessions but missing from the list are added back.
         for session in self.sessions:
             if self.find_subject(session.subject) is None:
@@ -288,6 +298,7 @@ class StudyLog:
             "subjects": self.subjects,
             "sessions": [asdict(s) for s in self.sessions],
             "tasks": [asdict(t) for t in self.tasks],
+            "next_task_id": self.next_task_id,
         }
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -313,6 +324,66 @@ class StudyLog:
         """Remove from the pick list. Past sessions keep their subject name."""
         self.subjects = [s for s in self.subjects if s != name]
         self.save()
+
+    # -- tasks -------------------------------------------------------------- #
+
+    def _next_task_id(self) -> int:
+        """
+        A fresh id: past the stored counter and past any id still in use by a
+        task or by a session (the file may have been edited by hand).
+        """
+        used = [t.id for t in self.tasks]
+        used += [s.task_id for s in self.sessions if s.task_id is not None]
+        return max(self.next_task_id, max(used, default=0) + 1)
+
+    def add_task(self, title: str, subject: str | None = None, due: date | None = None) -> Task:
+        """Add an open task and save. Raises ValueError for an empty title."""
+        title = " ".join(title.split())
+        if not title:
+            raise ValueError("task title must not be empty")
+        task = Task(
+            id=self._next_task_id(),
+            title=title,
+            subject=subject,
+            due=due.isoformat() if due else None,
+            created=datetime.now().isoformat(timespec="seconds"),
+        )
+        self.tasks.append(task)
+        self.next_task_id = task.id + 1
+        self.save()
+        return task
+
+    def find_task(self, task_id: int) -> Task | None:
+        return next((t for t in self.tasks if t.id == task_id), None)
+
+    def complete_task(self, task_id: int, when: datetime | None = None) -> Task:
+        """Mark a task done and save. Raises KeyError for an unknown id."""
+        task = self.find_task(task_id)
+        if task is None:
+            raise KeyError(task_id)
+        task.done = True
+        task.done_at = (when or datetime.now()).isoformat(timespec="seconds")
+        self.save()
+        return task
+
+    def delete_task(self, task_id: int) -> None:
+        """Remove a task and save. Its sessions stay and still count for the subject."""
+        self.tasks = [t for t in self.tasks if t.id != task_id]
+        self.save()
+
+    def open_tasks(self, subject: str | None = None) -> list[Task]:
+        """Open tasks, soonest due date first, then tasks without a date in the order added."""
+        wanted = subject.casefold() if subject else None
+        tasks = [t for t in self.tasks
+                 if not t.done and (wanted is None or (t.subject or "").casefold() == wanted)]
+        return sorted(tasks, key=lambda t: (t.due is None, t.due or "", t.id))
+
+    def seconds_by_task(self) -> dict[int, int]:
+        totals: dict[int, int] = {}
+        for s in self.sessions:
+            if s.task_id is not None:
+                totals[s.task_id] = totals.get(s.task_id, 0) + s.duration_seconds
+        return totals
 
     # -- sessions ----------------------------------------------------------- #
 

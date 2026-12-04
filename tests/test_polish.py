@@ -69,4 +69,24 @@ def test_confirm_accepts_polish_and_english_yes(monkeypatch, answer):
 
 
 def test_default_subjects_are_polish():
-    assert learnter.DEFAULT_SUBJECTS == ["Matematyka", "Programowanie", "Angielski"]
+    assert learnter.DEFAULT_SUBJECTS == [
+        "Analiza Matematyczna",
+        "Logika Matematyczna",
+        "Informatyka i Programowanie w Języku Python",
+        "Fizyka",
+        "Język Angielski",
+    ]
+
+
+def test_first_start_uses_default_subjects(tmp_path):
+    log = learnter.StudyLog(tmp_path / "study_log.json")
+    assert log.subjects == learnter.DEFAULT_SUBJECTS
+    log.subjects.append("x")  # the default list itself must not change
+    assert "x" not in learnter.DEFAULT_SUBJECTS
+
+
+def test_custom_subject_can_be_added_to_defaults(tmp_path):
+    log = learnter.StudyLog(tmp_path / "study_log.json")
+    log.add_subject("Chemia")
+    assert log.subjects[-1] == "Chemia"
+    assert learnter.StudyLog(tmp_path / "study_log.json").subjects[-1] == "Chemia"

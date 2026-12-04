@@ -15,6 +15,13 @@ python learnter.py
 Wymaga Pythona 3.10 lub nowszego. Działa w Windows Terminal, PowerShell i każdym terminalu ANSI.
 Ustaw `NO_COLOR=1`, aby wyłączyć kolory.
 
+## Przedmioty na start
+
+Przy pierwszym uruchomieniu (gdy nie ma jeszcze `study_log.json`) lista przedmiotów to:
+Analiza Matematyczna, Logika Matematyczna, Informatyka i Programowanie w Języku Python,
+Fizyka i Język Angielski. Własne przedmioty dopisujesz w menu 4 albo wpisując nową nazwę
+przy starcie sesji.
+
 ## Menu
 
 1. **Rozpocznij sesję nauki**: wybierz przedmiot numerem lub nazwą (przy literówce program
@@ -38,12 +45,12 @@ Na pytania tak/nie odpowiadasz `t` lub `n` (działa też `y`).
 ```json
 {
   "version": 1,
-  "subjects": ["Matematyka", "Programowanie", "Angielski"],
+  "subjects": ["Analiza Matematyczna", "Fizyka", "Język Angielski"],
   "sessions": [
     {
       "date": "2026-12-04",
       "start": "2026-12-04T18:00:00",
-      "subject": "Matematyka",
+      "subject": "Fizyka",
       "duration_seconds": 1500,
       "planned_seconds": 1500,
       "completed": true
