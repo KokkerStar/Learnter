@@ -214,7 +214,7 @@ def test_main_menu_shows_open_task_count(...)  # „Zadania (1 otwarte)”
 - Consumes: `open_tasks`, `complete_task`, `Session.task_id`.
 - Produces: `choose_task(log: StudyLog, subject: str) -> Task | None`.
 
-- [ ] **Step 1: Write the failing tests** (`run_countdown` podmieniony przez `monkeypatch` na `lambda s, t: (t, True)`)
+- [x] **Step 1: Write the failing tests** (`run_countdown` podmieniony przez `monkeypatch` na `lambda s, t: (t, True)`)
 
 ```python
 def test_session_saved_with_chosen_task(log, monkeypatch): ...      # task_id == 1
@@ -223,10 +223,10 @@ def test_completed_session_can_close_task(log, monkeypatch): ...    # odpowiedź
 def test_interrupted_session_does_not_ask_to_close(log, monkeypatch): ...
 ```
 
-- [ ] **Step 2: Run:** `python -m pytest tests/test_session_tasks.py -v` → FAIL.
-- [ ] **Step 3: Implement** `choose_task` (lista numerowana, `Zadanie (numer; Enter = bez zadania): `) i wywołanie po `choose_subject` w `start_session`; po ukończonej sesji `confirm(f"  Czy zadanie '{task.title}' jest skończone?", default=False)`.
-- [ ] **Step 4: Run:** `python -m pytest -v` → PASS.
-- [ ] **Step 5: Commit:** `feat(tasks): link study sessions to tasks`
+- [x] **Step 2: Run:** `python -m pytest tests/test_session_tasks.py -v` → FAIL.
+- [x] **Step 3: Implement** `choose_task` (lista numerowana, `Zadanie (numer; Enter = bez zadania): `) i wywołanie po `choose_subject` w `start_session`; po ukończonej sesji `confirm(f"  Czy zadanie '{task.title}' jest skończone?", default=False)`.
+- [x] **Step 4: Run:** `python -m pytest -v` → PASS.
+- [x] **Step 5: Commit:** `feat(tasks): link study sessions to tasks`
 
 ### Task 6: README
 
