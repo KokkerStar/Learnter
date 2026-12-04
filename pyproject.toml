@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "learnter"
+version = "0.2.0"
+description = "Learnter: śledzenie czasu nauki w stylu Forest, z przedmiotami, zadaniami i heatmapą."
+readme = "README.md"
+requires-python = ">=3.10"
+# The core and the plain CLI use only the standard library.
+dependencies = []
+
+[project.optional-dependencies]
+tui = ["textual>=8.0"]
+dev = ["textual>=8.0", "textual-dev", "pytest>=8", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+learnter = "learnter.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["learnter*"]
+
+[tool.setuptools.package-data]
+"learnter.ui.tui" = ["*.tcss"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

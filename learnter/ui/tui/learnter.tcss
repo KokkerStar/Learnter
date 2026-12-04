@@ -1,0 +1,184 @@
+/* Learnter: layout and look of the Textual app. */
+
+#status {
+    dock: top;
+    height: 1;
+    padding: 0 1;
+    background: $panel;
+    color: $text;
+}
+
+#body {
+    height: 1fr;
+}
+
+#nav {
+    width: 20;
+    height: 100%;
+    border: none;
+    border-right: vkey $primary 30%;
+    background: $surface;
+    padding: 1 0;
+}
+
+#views {
+    width: 1fr;
+    height: 100%;
+}
+
+View {
+    padding: 1 2;
+    height: 100%;
+}
+
+.view-title {
+    text-style: bold;
+    color: $accent;
+    margin-bottom: 1;
+}
+
+.empty, .hint {
+    color: $text-muted;
+    margin-top: 1;
+}
+
+/* -- timer ---------------------------------------------------------------- */
+
+#timer-form {
+    height: auto;
+}
+
+.field {
+    width: 1fr;
+    height: auto;
+    margin-right: 1;
+}
+
+.field.narrow {
+    width: 16;
+}
+
+#tree {
+    width: auto;
+    height: 4;
+    margin-top: 1;
+    color: $success;
+    text-style: bold;
+}
+
+#clock {
+    width: auto;
+    margin-top: 1;
+}
+
+#progress {
+    width: auto;
+    margin-top: 1;
+}
+
+#timer-info {
+    width: auto;
+    margin-top: 1;
+    color: $text-muted;
+}
+
+#timer-buttons {
+    height: auto;
+    align: center middle;
+    margin-top: 1;
+}
+
+#timer-buttons Button {
+    margin: 0 1;
+}
+
+/* -- stats ---------------------------------------------------------------- */
+
+#cards {
+    height: auto;
+    margin-bottom: 1;
+}
+
+.card {
+    width: 1fr;
+    height: 4;
+    padding: 0 1;
+    margin-right: 1;
+    border: round $primary 50%;
+}
+
+#stats-table, #subjects-table, #tasks-table {
+    height: 1fr;
+}
+
+/* -- heatmap -------------------------------------------------------------- */
+
+#heat-subject {
+    width: 40;
+    margin-bottom: 1;
+}
+
+#heatmap-grid {
+    height: auto;
+}
+
+#heat-info {
+    margin-top: 1;
+}
+
+/* -- subjects and tasks --------------------------------------------------- */
+
+.toolbar {
+    height: auto;
+    margin-top: 1;
+}
+
+.toolbar Button {
+    margin-right: 1;
+}
+
+#task-form {
+    height: auto;
+    margin-bottom: 1;
+}
+
+#task-title {
+    width: 2fr;
+}
+
+#task-subject {
+    width: 1fr;
+}
+
+#task-due {
+    width: 28;
+}
+
+/* -- dialogs -------------------------------------------------------------- */
+
+ConfirmScreen, PromptScreen {
+    align: center middle;
+}
+
+.dialog {
+    width: 64;
+    height: auto;
+    padding: 1 2;
+    border: thick $primary;
+    background: $surface;
+}
+
+.dialog-question {
+    width: 100%;
+    margin-bottom: 1;
+}
+
+.dialog-buttons {
+    height: auto;
+    align: right middle;
+    margin-top: 1;
+}
+
+.dialog-buttons Button {
+    margin-left: 1;
+}

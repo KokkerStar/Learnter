@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-import learnter
+from learnter.ui import cli as learnter
 
 
 @pytest.mark.parametrize(

@@ -4,7 +4,8 @@ from datetime import date, datetime
 
 import pytest
 
-from learnter import Session, StudyLog
+from learnter.core.models import Session
+from learnter.core.storage import StudyLog
 
 
 @pytest.fixture

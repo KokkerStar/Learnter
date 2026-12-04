@@ -1,6 +1,11 @@
 __pycache__/
 *.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+build/
 # Personal study data (remove this line to back it up in git)
 study_log.json
 study_log.broken-*.json
+study_log.v1-backup.json
 study_log.tmp

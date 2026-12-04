@@ -4,7 +4,8 @@ import json
 
 import pytest
 
-from learnter import DATA_VERSION, Session, StudyLog, Task
+from learnter.core.models import Session, Task
+from learnter.core.storage import DATA_VERSION, StudyLog
 
 V1_SESSION = {
     "date": "2026-12-01",
@@ -80,14 +81,15 @@ def test_task_with_missing_optional_fields_gets_defaults(path):
 
 
 @pytest.mark.parametrize("broken", [{"id": 1}, {"title": "Bez id"}, {"id": "abc", "title": "X"}, "tekst"])
-def test_broken_task_entry_is_skipped(path, tmp_path, capsys, broken):
+def test_broken_task_entry_is_skipped(path, tmp_path, broken):
     write(path, {"version": 2, "subjects": ["Fizyka"], "sessions": [V1_SESSION],
                  "tasks": [broken, TASK_DICT]})
     log = StudyLog(path)
     assert [t.id for t in log.tasks] == [2]
     assert len(log.sessions) == 1
     assert not list(tmp_path.glob("*.broken-*"))
-    assert "Pominięto 1 uszkodzone zadanie" in capsys.readouterr().out
+    # The core does not print; the interface shows this warning.
+    assert "Pominięto 1 uszkodzone zadanie" in log.warning
 
 
 def test_tasks_that_is_not_a_list_is_ignored(path, tmp_path):

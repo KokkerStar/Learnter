@@ -2,8 +2,8 @@
 
 import pytest
 
-import learnter
-from learnter import StudyLog, choose_task, start_session
+from learnter.ui import cli as learnter
+from learnter.ui.cli import StudyLog, choose_task, start_session
 
 
 @pytest.fixture

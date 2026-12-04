@@ -4,8 +4,8 @@ from datetime import date, datetime
 
 import pytest
 
-import learnter
-from learnter import StudyLog, Task, manage_tasks, render_task_line
+from learnter.ui import cli as learnter
+from learnter.ui.cli import StudyLog, Task, manage_tasks, render_task_line
 
 
 @pytest.fixture
