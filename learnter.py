@@ -29,7 +29,7 @@ from pathlib import Path
 # --------------------------------------------------------------------------- #
 
 DATA_FILE = Path(__file__).with_name("study_log.json")
-DATA_VERSION = 1
+DATA_VERSION = 2                # 2 added tasks; version 1 files still load
 DEFAULT_SUBJECTS = ["Matematyka", "Programowanie", "Angielski"]
 DEFAULT_MINUTES = 25            # a classic Pomodoro
 MAX_MINUTES = 12 * 60           # sanity limit for one session
@@ -178,6 +178,19 @@ class Session:
     duration_seconds: int    # time actually studied
     planned_seconds: int     # length of the countdown that was set
     completed: bool          # True when the countdown reached zero
+    task_id: int | None = None  # study task this session was for, if any
+
+
+@dataclass
+class Task:
+    """One study task (for example "Rozdział 3"), optionally tied to a subject."""
+    id: int                  # never reused, so old sessions keep pointing at the right task
+    title: str
+    subject: str | None = None
+    due: str | None = None   # due date "YYYY-MM-DD"
+    done: bool = False
+    created: str = ""        # local time it was added, ISO "YYYY-MM-DDTHH:MM:SS"
+    done_at: str | None = None
 
 
 class StudyLog:
@@ -187,6 +200,7 @@ class StudyLog:
         self.path = path
         self.subjects: list[str] = []
         self.sessions: list[Session] = []
+        self.tasks: list[Task] = []
         self.load()
 
     # -- persistence -------------------------------------------------------- #
@@ -200,6 +214,7 @@ class StudyLog:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
             self.subjects = [str(s) for s in raw.get("subjects", [])]
             self.sessions = [self._session_from_dict(item) for item in raw.get("sessions", [])]
+            self.tasks = self._tasks_from_raw(raw.get("tasks", []))
         except (OSError, ValueError, TypeError, AttributeError, KeyError) as error:
             backup = self.path.with_suffix(f".broken-{datetime.now():%Y%m%d-%H%M%S}.json")
             try:
@@ -210,6 +225,7 @@ class StudyLog:
             print(red(f"! Nie udało się odczytać {self.path.name} ({error}). {where}; zaczynam od nowa."))
             self.subjects = list(DEFAULT_SUBJECTS)
             self.sessions = []
+            self.tasks = []
         # Subjects used in sessions but missing from the list are added back.
         for session in self.sessions:
             if self.find_subject(session.subject) is None:
@@ -227,7 +243,43 @@ class StudyLog:
             duration_seconds=duration,
             planned_seconds=int(item.get("planned_seconds", duration)),
             completed=bool(item.get("completed", True)),
+            task_id=None if item.get("task_id") is None else int(item["task_id"]),
         )
+
+    @staticmethod
+    def _task_from_dict(item: dict) -> Task:
+        """Build a Task. Raises KeyError/ValueError/TypeError for a broken entry."""
+        title = " ".join(str(item["title"]).split())
+        if not title:
+            raise ValueError("empty task title")
+        subject, due, done_at = item.get("subject"), item.get("due"), item.get("done_at")
+        return Task(
+            id=int(item["id"]),
+            title=title,
+            subject=None if subject is None else str(subject),
+            due=None if due is None else str(due),
+            done=bool(item.get("done", False)),
+            created=str(item.get("created") or ""),
+            done_at=None if done_at is None else str(done_at),
+        )
+
+    def _tasks_from_raw(self, raw_tasks: object) -> list[Task]:
+        """
+        Read the task list, skipping broken entries one by one, so a single
+        hand-edited task never sends the whole log to a .broken backup.
+        """
+        if not isinstance(raw_tasks, list):
+            raw_tasks = []
+        tasks, skipped = [], 0
+        for item in raw_tasks:
+            try:
+                tasks.append(self._task_from_dict(item))
+            except (KeyError, ValueError, TypeError, AttributeError):
+                skipped += 1
+        if skipped:
+            print(red(f"! Pominięto {plural(skipped, 'uszkodzone zadanie', 'uszkodzone zadania', 'uszkodzonych zadań')}"
+                      f" w {self.path.name}."))
+        return tasks
 
     def save(self) -> None:
         """Write atomically: a crash mid-write never leaves a half-written file."""
@@ -235,6 +287,7 @@ class StudyLog:
             "version": DATA_VERSION,
             "subjects": self.subjects,
             "sessions": [asdict(s) for s in self.sessions],
+            "tasks": [asdict(t) for t in self.tasks],
         }
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
