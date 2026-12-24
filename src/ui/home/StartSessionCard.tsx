@@ -7,6 +7,7 @@ import { Dialog } from '../common/Dialog.tsx';
 import { formatClock } from '../format.ts';
 import { routeHref } from '../navigation.ts';
 import { useSubjectList } from '../subjects/useSubjectList.ts';
+import { NotesDialog } from './NotesDialog.tsx';
 import { QuickTopicDialog } from './QuickTopicDialog.tsx';
 
 const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
@@ -55,6 +56,7 @@ export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React
   const [topicOpen, setTopicOpen] = useState(false);
   const [topicDefaultId, setTopicDefaultId] = useState<string | null>(null);
   const [topicStatus, setTopicStatus] = useState<string | null>(null);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [startError, setStartError] = useState(false);
   const [, forceTick] = useReducer((count: number) => count + 1, 0);
@@ -149,6 +151,15 @@ export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React
 
   function closeTopicDialog() {
     setTopicOpen(false);
+  }
+
+  function openNotesDialog() {
+    setTopicStatus(null);
+    setNotesOpen(true);
+  }
+
+  function closeNotesDialog() {
+    setNotesOpen(false);
   }
 
   function handleTopicSaved(subject: Subject) {
@@ -248,17 +259,29 @@ export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React
             </div>
           ) : null}
 
-          {activeSubjects.length > 0 ? (
-            <button
-              className="btn btn-secondary start-topic-btn"
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => {
-                void openTopicDialog();
-              }}
-            >
-              Dodaj notatkę
-            </button>
+          {subjects.length > 0 ? (
+            <div className="start-topic-row">
+              {activeSubjects.length > 0 ? (
+                <button
+                  className="btn btn-secondary start-topic-btn"
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    void openTopicDialog();
+                  }}
+                >
+                  Dodaj notatkę
+                </button>
+              ) : null}
+              <button
+                className="btn btn-secondary start-topic-btn"
+                type="button"
+                aria-haspopup="dialog"
+                onClick={openNotesDialog}
+              >
+                Notatki
+              </button>
+            </div>
           ) : null}
 
           {topicStatus ? (
@@ -346,6 +369,8 @@ export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React
         onClose={closeTopicDialog}
         onSaved={handleTopicSaved}
       />
+
+      <NotesDialog open={notesOpen} subjects={subjects} onClose={closeNotesDialog} />
     </section>
   );
 }

@@ -1,8 +1,9 @@
 import { useMemo, useSyncExternalStore } from 'react';
 
-export type Route = { view: 'home' } | { view: 'subject'; subjectId: string };
+export type Route =
+  { view: 'home' } | { view: 'subject'; subjectId: string } | { view: 'notes'; subjectId: string };
 
-const SUBJECT_HASH_RE = /^#\/przedmiot\/(.+)$/;
+const SUBJECT_HASH_RE = /^#\/przedmiot\/([^/]+)(\/notatki)?$/;
 
 export function parseRoute(hash: string): Route {
   const match = SUBJECT_HASH_RE.exec(hash);
@@ -18,17 +19,18 @@ export function parseRoute(hash: string): Route {
     if (subjectId === '') {
       return { view: 'home' };
     }
-    return { view: 'subject', subjectId };
+    return { view: match[2] ? 'notes' : 'subject', subjectId };
   } catch {
     return { view: 'home' };
   }
 }
 
 export function routeHref(route: Route): string {
-  if (route.view === 'subject') {
-    return `#/przedmiot/${encodeURIComponent(route.subjectId)}`;
+  if (route.view === 'home') {
+    return '#/';
   }
-  return '#/';
+  const subjectHref = `#/przedmiot/${encodeURIComponent(route.subjectId)}`;
+  return route.view === 'notes' ? `${subjectHref}/notatki` : subjectHref;
 }
 
 function subscribeHash(onStoreChange: () => void): () => void {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Subject, SubjectErrors, SubjectInput } from '../../domain/index.ts';
 import { useAppServices } from '../appServices.ts';
+import { routeHref } from '../navigation.ts';
 import { SubjectForm } from './SubjectForm.tsx';
 import { useSubjectList } from './useSubjectList.ts';
 
@@ -8,7 +9,11 @@ const NAME_TAKEN_MESSAGE = 'Masz już aktywny przedmiot o tej nazwie.';
 const SAVE_ERROR_MESSAGE = 'Nie udało się zapisać zmian. Spróbuj ponownie.';
 const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
 
-export function SubjectsPage() {
+type SubjectsPageProps = {
+  onNavigate?: () => void;
+};
+
+export function SubjectsPage({ onNavigate }: SubjectsPageProps) {
   const { subjects: subjectService } = useAppServices();
   const { subjects, loaded, error: loadError } = useSubjectList();
 
@@ -171,6 +176,14 @@ export function SubjectsPage() {
                     </div>
                   </div>
                   <div className="subject-actions">
+                    <a
+                      className="btn btn-secondary subject-notes-link"
+                      href={routeHref({ view: 'notes', subjectId: subject.id })}
+                      aria-label={`Notatki: ${subject.name}`}
+                      onClick={onNavigate}
+                    >
+                      Notatki
+                    </a>
                     <button
                       ref={(node) => {
                         if (node) {
@@ -235,14 +248,24 @@ export function SubjectsPage() {
                           ) : null}
                         </div>
                       </div>
-                      <button
-                        className="btn btn-secondary"
-                        type="button"
-                        aria-label={`Przywróć: ${subject.name}`}
-                        onClick={() => void handleRestore(subject.id)}
-                      >
-                        Przywróć
-                      </button>
+                      <div className="subject-actions">
+                        <a
+                          className="btn btn-secondary subject-notes-link"
+                          href={routeHref({ view: 'notes', subjectId: subject.id })}
+                          aria-label={`Notatki: ${subject.name}`}
+                          onClick={onNavigate}
+                        >
+                          Notatki
+                        </a>
+                        <button
+                          className="btn btn-secondary"
+                          type="button"
+                          aria-label={`Przywróć: ${subject.name}`}
+                          onClick={() => void handleRestore(subject.id)}
+                        >
+                          Przywróć
+                        </button>
+                      </div>
                     </div>
                     {restoreError ? (
                       <p className="restore-error" role="alert">

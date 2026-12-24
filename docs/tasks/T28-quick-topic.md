@@ -1,6 +1,6 @@
 # T28 — Szybka notatka do powtórki z ekranu głównego
 
-**Status:** approved
+**Status:** done (PR #81)
 
 ## Cel
 

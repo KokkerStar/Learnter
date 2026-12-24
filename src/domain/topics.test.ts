@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeTopicText, openTopics } from './topics.ts';
+import { doneTopics, normalizeTopicText, openTopics, topicCounts } from './topics.ts';
 import type { ReviewTopic, StudySession } from './types.ts';
 
 const MIN = 60 * 1000;
@@ -120,5 +120,65 @@ describe('openTopics', () => {
     expect(openTopics(sessions, 'A', TZ)).toEqual([
       { kind: 'session', sessionId: 's1', note: 'x', date: '2026-06-10' },
     ]);
+  });
+});
+
+describe('doneTopics', () => {
+  it('T29-D1: returns only mastered items of the subject, most recently mastered first', () => {
+    const day = (d: number) => Date.UTC(2026, 5, d, 10, 0);
+    const sessions: StudySession[] = [
+      finishedSession('s1', 'A', day(1), { note: 'x', noteDoneAt: day(12) }),
+      finishedSession('s2', 'A', day(2), { note: 'open' }),
+      finishedSession('s3', 'B', day(3), { note: 'other', noteDoneAt: day(13) }),
+      finishedSession('s4', 'A', day(4)),
+      { id: 's5', subjectId: 'A', startedAt: day(14), pausedMs: 0, source: 'timer', note: 'run' },
+    ];
+    const topics: ReviewTopic[] = [
+      { id: 't1', subjectId: 'A', text: 'y', createdAt: day(5), doneAt: day(13) },
+      { id: 't2', subjectId: 'A', text: 'z', createdAt: day(9), doneAt: day(10) },
+      { id: 't3', subjectId: 'A', text: 'open too', createdAt: day(6) },
+    ];
+
+    expect(doneTopics(sessions, 'A', TZ, topics)).toEqual([
+      { kind: 'subject', topicId: 't1', note: 'y', date: '2026-06-05', doneDate: '2026-06-13' },
+      { kind: 'session', sessionId: 's1', note: 'x', date: '2026-06-01', doneDate: '2026-06-12' },
+      { kind: 'subject', topicId: 't2', note: 'z', date: '2026-06-09', doneDate: '2026-06-10' },
+    ]);
+    expect(doneTopics([], 'A', TZ)).toEqual([]);
+  });
+
+  it('T29-D2: derives doneDate in the given time zone', () => {
+    const topics: ReviewTopic[] = [
+      {
+        id: 't1',
+        subjectId: 'A',
+        text: 'y',
+        createdAt: Date.UTC(2026, 5, 1, 12, 0),
+        doneAt: Date.UTC(2026, 5, 9, 22, 30),
+      },
+    ];
+    expect(doneTopics([], 'A', 'Europe/Warsaw', topics)[0]?.doneDate).toBe('2026-06-10');
+    expect(doneTopics([], 'A', 'America/Los_Angeles', topics)[0]?.doneDate).toBe('2026-06-09');
+  });
+});
+
+describe('topicCounts', () => {
+  it('T29-D3: counts open and mastered items per subject and skips subjects without notes', () => {
+    const start = Date.UTC(2026, 5, 10, 10, 0);
+    const sessions: StudySession[] = [
+      finishedSession('s1', 'A', start, { note: 'x' }),
+      finishedSession('s2', 'A', start, { note: 'y', noteDoneAt: start }),
+      finishedSession('s3', 'C', start),
+      { id: 's4', subjectId: 'D', startedAt: start, pausedMs: 0, source: 'timer', note: 'run' },
+    ];
+    const topics: ReviewTopic[] = [
+      { id: 't1', subjectId: 'A', text: 'a', createdAt: start },
+      { id: 't2', subjectId: 'B', text: 'b', createdAt: start, doneAt: start },
+    ];
+    expect(topicCounts(sessions, topics)).toEqual({
+      A: { open: 2, done: 1 },
+      B: { open: 0, done: 1 },
+    });
+    expect(topicCounts([])).toEqual({});
   });
 });

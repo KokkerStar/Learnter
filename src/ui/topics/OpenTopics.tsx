@@ -31,11 +31,21 @@ function topicKey(topic: OpenTopic): string {
   return topic.kind === 'session' ? `session-${topic.sessionId}` : `subject-${topic.topicId}`;
 }
 
+// A mastered item can also be reopened outside this list, which makes its "Cofnij" stale.
+function isReopened(undo: UndoState, items: OpenTopic[]): boolean {
+  if (undo.action !== 'done') {
+    return false;
+  }
+  const key = topicKey(undo.topic);
+  return items.some((item) => topicKey(item) === key);
+}
+
 type OpenTopicsProps = {
   subjectId: string;
+  canAdd?: boolean;
 };
 
-export function OpenTopics({ subjectId }: OpenTopicsProps) {
+export function OpenTopics({ subjectId, canAdd = true }: OpenTopicsProps) {
   const { topics } = useAppServices();
   const headingId = useId();
   const inputId = useId();
@@ -75,7 +85,9 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
           if (!cancelled && seq === requestSeq) {
             setItems(nextItems);
             setLoadError(false);
-            setUndoState((prev) => (prev && prev.subjectId !== subjectId ? null : prev));
+            setUndoState((prev) =>
+              prev && (prev.subjectId !== subjectId || isReopened(prev, nextItems)) ? null : prev,
+            );
             setEditing((prev) => (prev && prev.subjectId !== subjectId ? null : prev));
           }
         })
@@ -247,43 +259,45 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
         Do powtórki
       </h3>
 
-      <form
-        className="topics-form"
-        aria-label="Nowe zagadnienie"
-        onSubmit={(event) => void handleAdd(event)}
-        noValidate
-      >
-        <div className="topics-form-row">
-          <label className="visually-hidden" htmlFor={inputId}>
-            Nowe zagadnienie
-          </label>
-          <input
-            className="form-input topics-input"
-            id={inputId}
-            type="text"
-            maxLength={TOPIC_TEXT_MAX}
-            placeholder="Nowe zagadnienie"
-            value={draft}
-            disabled={adding}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              if (formError !== null) {
-                setFormError(null);
-              }
-            }}
-            aria-invalid={Boolean(formError)}
-            aria-describedby={formError ? formErrorId : undefined}
-          />
-          <button className="btn btn-secondary topics-add-btn" type="submit" disabled={adding}>
-            Dodaj
-          </button>
-        </div>
-        {formError ? (
-          <p className="field-error" id={formErrorId} role="alert">
-            {formError}
-          </p>
-        ) : null}
-      </form>
+      {canAdd ? (
+        <form
+          className="topics-form"
+          aria-label="Nowe zagadnienie"
+          onSubmit={(event) => void handleAdd(event)}
+          noValidate
+        >
+          <div className="topics-form-row">
+            <label className="visually-hidden" htmlFor={inputId}>
+              Nowe zagadnienie
+            </label>
+            <input
+              className="form-input topics-input"
+              id={inputId}
+              type="text"
+              maxLength={TOPIC_TEXT_MAX}
+              placeholder="Nowe zagadnienie"
+              value={draft}
+              disabled={adding}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                if (formError !== null) {
+                  setFormError(null);
+                }
+              }}
+              aria-invalid={Boolean(formError)}
+              aria-describedby={formError ? formErrorId : undefined}
+            />
+            <button className="btn btn-secondary topics-add-btn" type="submit" disabled={adding}>
+              Dodaj
+            </button>
+          </div>
+          {formError ? (
+            <p className="field-error" id={formErrorId} role="alert">
+              {formError}
+            </p>
+          ) : null}
+        </form>
+      ) : null}
 
       {loadError ? (
         <p className="app-alert" role="alert">

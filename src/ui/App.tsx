@@ -8,6 +8,7 @@ import { DataPage } from './data/DataPage.tsx';
 import { WeeklyGoalsPage } from './goals/WeeklyGoalsPage.tsx';
 import { StartSessionCard } from './home/StartSessionCard.tsx';
 import { replaceRoute, useRoute } from './navigation.ts';
+import { SubjectNotesView } from './notes/SubjectNotesView.tsx';
 import { AddSessionPanel } from './sessions/AddSessionPanel.tsx';
 import { SessionsPage } from './sessions/SessionsPage.tsx';
 import { SubjectView } from './subject/SubjectView.tsx';
@@ -92,16 +93,15 @@ function AppShell() {
   }, [timer, sessions]);
 
   const routeSubject =
-    route.view === 'subject' ? subjects.find((item) => item.id === route.subjectId) : undefined;
+    route.view === 'home' ? undefined : subjects.find((item) => item.id === route.subjectId);
   const hasActiveSessionForRoute =
     route.view === 'subject' && activeSession?.subjectId === route.subjectId;
   const isValidSubjectRoute =
-    route.view === 'subject' &&
     routeSubject !== undefined &&
-    (routeSubject.archivedAt === undefined || hasActiveSessionForRoute);
+    (route.view === 'notes' || routeSubject.archivedAt === undefined || hasActiveSessionForRoute);
 
   useEffect(() => {
-    if (route.view === 'subject' && subjectsLoaded && activeLoaded && !isValidSubjectRoute) {
+    if (route.view !== 'home' && subjectsLoaded && activeLoaded && !isValidSubjectRoute) {
       replaceRoute({ view: 'home' });
     }
   }, [route.view, subjectsLoaded, activeLoaded, isValidSubjectRoute]);
@@ -164,8 +164,8 @@ function AppShell() {
   }
 
   const defaultSubjectId =
-    route.view === 'subject' && routeSubject !== undefined && routeSubject.archivedAt === undefined
-      ? route.subjectId
+    routeSubject !== undefined && routeSubject.archivedAt === undefined
+      ? routeSubject.id
       : undefined;
 
   return (
@@ -208,7 +208,11 @@ function AppShell() {
           {status}
         </p>
       </header>
-      {route.view === 'subject' ? <ActiveSessionBar hideForSubjectId={route.subjectId} /> : null}
+      {route.view !== 'home' ? (
+        <ActiveSessionBar
+          hideForSubjectId={route.view === 'subject' ? route.subjectId : undefined}
+        />
+      ) : null}
       <div className="app-content">
         {route.view === 'home' ? (
           <>
@@ -219,9 +223,11 @@ function AppShell() {
               <SummaryPage />
             </div>
           </>
-        ) : isValidSubjectRoute ? (
+        ) : !isValidSubjectRoute ? null : route.view === 'notes' ? (
+          <SubjectNotesView key={routeSubject.id} subject={routeSubject} />
+        ) : (
           <SubjectView subjectId={route.subjectId} />
-        ) : null}
+        )}
       </div>
       <Dialog
         open={openPanel === 'add'}
@@ -251,7 +257,7 @@ function AppShell() {
           <h2 id="settings-heading" className="section-heading">
             Ustawienia
           </h2>
-          <SubjectsPage />
+          <SubjectsPage onNavigate={close} />
           <DataPage />
           <ThemeSettings />
         </div>
