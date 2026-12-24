@@ -342,4 +342,33 @@ describe('topic service', () => {
 
     await expect(services.topics.remove('missing')).rejects.toThrow();
   });
+
+  it('T29-A1: listDone and countBySubject follow marking done and reopening', async () => {
+    const { repos, services } = setup();
+    const start = Date.UTC(2026, 5, 10, 10, 0);
+    await repos.sessions.save({
+      id: 'ses-1',
+      subjectId: 'A',
+      startedAt: start,
+      endedAt: start + 30 * MIN,
+      pausedMs: 0,
+      source: 'manual',
+      note: 'x',
+    });
+    await repos.topics.save({ id: 'top-1', subjectId: 'A', text: 'y', createdAt: start });
+    expect(await services.topics.listDone('A')).toEqual([]);
+    expect(await services.topics.countBySubject()).toEqual({ A: { open: 2, done: 0 } });
+
+    await services.topics.setDone('ses-1', true);
+    await services.topics.setTopicDone('top-1', true);
+    expect((await services.topics.listDone('A')).map((item) => item.note).sort()).toEqual([
+      'x',
+      'y',
+    ]);
+    expect(await services.topics.countBySubject()).toEqual({ A: { open: 0, done: 2 } });
+
+    await services.topics.setDone('ses-1', false);
+    expect((await services.topics.listDone('A')).map((item) => item.note)).toEqual(['y']);
+    expect(await services.topics.countBySubject()).toEqual({ A: { open: 1, done: 1 } });
+  });
 });

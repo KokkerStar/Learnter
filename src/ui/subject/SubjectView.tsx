@@ -103,6 +103,12 @@ export function SubjectView({ subjectId }: SubjectViewProps): React.JSX.Element 
           />
           <span className="subject-view-name">{subject.name}</span>
         </h2>
+        <a
+          className="btn btn-secondary subject-notes-link"
+          href={routeHref({ view: 'notes', subjectId })}
+        >
+          Notatki
+        </a>
       </div>
 
       {hasLoadError ? (

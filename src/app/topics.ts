@@ -1,9 +1,13 @@
 import {
+  doneTopics,
   normalizeTopicText,
   openTopics,
+  topicCounts,
+  type DoneTopic,
   type OpenTopic,
   type ReviewTopic,
   type StudySession,
+  type TopicCounts,
   type TopicTextError,
 } from '../domain/index.ts';
 import type { ChangeEmitter } from './events.ts';
@@ -18,6 +22,8 @@ export type UpdateTopicResult =
 
 export type TopicService = {
   listOpen(subjectId: string): Promise<OpenTopic[]>;
+  listDone(subjectId: string): Promise<DoneTopic[]>;
+  countBySubject(): Promise<Record<string, TopicCounts>>;
   add(subjectId: string, text: string): Promise<AddTopicResult>;
   updateText(topicId: string, text: string): Promise<UpdateTopicResult>;
   remove(topicId: string): Promise<ReviewTopic>;
@@ -30,13 +36,24 @@ export type TopicService = {
 export function createTopicService(deps: AppDeps, events: ChangeEmitter): TopicService {
   const { repos, now, newId } = deps;
 
+  function loadAll() {
+    return Promise.all([repos.sessions.listAll(), repos.topics.listAll()]);
+  }
+
   return {
     async listOpen(subjectId) {
-      const [sessions, topics] = await Promise.all([
-        repos.sessions.listAll(),
-        repos.topics.listAll(),
-      ]);
+      const [sessions, topics] = await loadAll();
       return openTopics(sessions, subjectId, resolveTimeZone(deps), topics);
+    },
+
+    async listDone(subjectId) {
+      const [sessions, topics] = await loadAll();
+      return doneTopics(sessions, subjectId, resolveTimeZone(deps), topics);
+    },
+
+    async countBySubject() {
+      const [sessions, topics] = await loadAll();
+      return topicCounts(sessions, topics);
     },
 
     async add(subjectId, text) {
