@@ -179,7 +179,12 @@ export function SummaryPage() {
         </>
       ) : null}
 
-      <Dialog open={statsOpen} labelledBy="stats-heading" onClose={() => setStatsOpen(false)}>
+      <Dialog
+        open={statsOpen}
+        title="Statystyki"
+        labelledBy="stats-heading"
+        onClose={() => setStatsOpen(false)}
+      >
         <StatsPanel active={statsOpen} />
       </Dialog>
     </section>

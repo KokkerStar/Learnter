@@ -30,6 +30,7 @@ export function QuickTopicDialog({
   const hintId = useId();
   const errorId = useId();
 
+  const [optionsMounted, setOptionsMounted] = useState(open);
   const [prevOpen, setPrevOpen] = useState(open);
   const [selectedId, setSelectedId] = useState<string | null>(defaultSubjectId);
   const [text, setText] = useState('');
@@ -40,6 +41,7 @@ export function QuickTopicDialog({
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
+      setOptionsMounted(true);
       setSelectedId(defaultSubjectId);
       setFieldError(null);
       setSaveError(false);
@@ -80,7 +82,13 @@ export function QuickTopicDialog({
   }
 
   return (
-    <Dialog open={open} labelledBy={headingId} initialFocus="textarea" onClose={onClose}>
+    <Dialog
+      open={open}
+      title="Nowa notatka"
+      labelledBy={headingId}
+      initialFocus="textarea"
+      onClose={onClose}
+    >
       <form
         className="start-session-panel"
         onSubmit={(event) => {
@@ -88,17 +96,13 @@ export function QuickTopicDialog({
         }}
         noValidate
       >
-        <h2 id={headingId} className="section-heading">
-          Nowa notatka
-        </h2>
-
         {saveError ? (
           <p className="app-alert" role="alert">
             {SAVE_ERROR_MESSAGE}
           </p>
         ) : null}
 
-        {open ? (
+        {optionsMounted ? (
           <fieldset className="start-session-fieldset" disabled={busy}>
             <legend className="start-session-legend">Przedmiot</legend>
             <div className="start-session-options">

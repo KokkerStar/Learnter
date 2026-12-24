@@ -199,15 +199,13 @@ export function WeeklyGoalsPage() {
 
       <Dialog
         open={historyOpen}
+        title="Historia celów"
         labelledBy="goals-history-heading"
         onClose={() => {
           setHistoryOpen(false);
         }}
       >
         <div className="goals-history-panel">
-          <h2 id="goals-history-heading" className="section-heading">
-            Historia celów
-          </h2>
           <ul className="goals-history-subjects">
             {history.map((entry) => {
               const subject = subjectById.get(entry.subjectId);

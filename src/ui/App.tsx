@@ -231,6 +231,7 @@ function AppShell() {
       </div>
       <Dialog
         open={openPanel === 'add'}
+        title="Dodaj sesję"
         labelledBy="add-session-heading"
         initialFocus="select"
         onClose={close}
@@ -244,19 +245,22 @@ function AppShell() {
           />
         ) : null}
       </Dialog>
-      <Dialog open={openPanel === 'history'} labelledBy="sessions-heading" onClose={close}>
+      <Dialog
+        open={openPanel === 'history'}
+        title="Historia sesji"
+        labelledBy="sessions-heading"
+        onClose={close}
+      >
         <SessionsPage />
       </Dialog>
       <Dialog
         open={openPanel === 'settings'}
+        title="Ustawienia"
         labelledBy="settings-heading"
         initialFocus="input"
         onClose={close}
       >
         <div className="settings-panel">
-          <h2 id="settings-heading" className="section-heading">
-            Ustawienia
-          </h2>
           <SubjectsPage onNavigate={close} />
           <DataPage />
           <ThemeSettings />

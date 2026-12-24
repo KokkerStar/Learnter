@@ -1,11 +1,34 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Dialog } from './Dialog.tsx';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'getAnimations');
+});
+
+// jsdom has no getAnimations; each call stands for one running exit transition.
+function stubExitAnimation() {
+  const finishers: Array<() => void> = [];
+  Object.defineProperty(HTMLDialogElement.prototype, 'getAnimations', {
+    configurable: true,
+    value: () => [
+      {
+        finished: new Promise<void>((resolve) => {
+          finishers.push(resolve);
+        }),
+      },
+    ],
+  });
+  return {
+    finish(index = finishers.length - 1) {
+      finishers[index]?.();
+    },
+  };
+}
 
 function TestDialogHost({
   initialOpen = false,
@@ -31,10 +54,10 @@ function TestDialogHost({
       <Dialog
         open={open}
         onClose={handleClose}
+        title="Okno"
         labelledBy="test-dialog-title"
         initialFocus={initialFocus}
       >
-        <h2 id="test-dialog-title">Okno</h2>
         <label htmlFor="test-dialog-input">Pole</label>
         <input id="test-dialog-input" type="text" />
       </Dialog>
@@ -124,5 +147,69 @@ describe('Dialog', () => {
 
     const input = screen.getByLabelText('Pole');
     expect(document.activeElement).toBe(input);
+  });
+
+  it('T30-D1: shows the title as a level 2 heading that names the dialog', () => {
+    render(<TestDialogHost initialOpen />);
+
+    const dialog = screen.getByRole('dialog', { name: 'Okno' });
+    const heading = within(dialog).getByRole('heading', { level: 2, name: 'Okno' });
+    expect(heading.id).toBe('test-dialog-title');
+  });
+
+  it('T30-D2: closes natively at once and stays visible and inert until the exit ends', async () => {
+    const exit = stubExitAnimation();
+    const user = userEvent.setup();
+    const { container } = render(<TestDialogHost />);
+    const opener = screen.getByRole('button', { name: 'Otwórz' });
+    const dialog = container.querySelector('dialog') as HTMLDialogElement;
+
+    await user.click(opener);
+    await user.click(screen.getByRole('button', { name: 'Zamknij' }));
+
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(opener);
+    expect(dialog.hasAttribute('data-closing')).toBe(true);
+    expect(dialog.inert).toBe(true);
+
+    await act(async () => exit.finish());
+
+    expect(dialog.hasAttribute('data-closing')).toBe(false);
+    expect(dialog.inert).toBe(false);
+  });
+
+  it('T30-D3: reopening during the exit cancels it and the old exit changes nothing', async () => {
+    const exit = stubExitAnimation();
+    const user = userEvent.setup();
+    const { container } = render(<TestDialogHost />);
+    const opener = screen.getByRole('button', { name: 'Otwórz' });
+    const dialog = container.querySelector('dialog') as HTMLDialogElement;
+
+    await user.click(opener);
+    await user.click(screen.getByRole('button', { name: 'Zamknij' }));
+    await user.click(opener);
+
+    expect(dialog.open).toBe(true);
+    expect(dialog.hasAttribute('data-closing')).toBe(false);
+    expect(dialog.inert).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Zamknij' }));
+    await act(async () => exit.finish(0));
+
+    expect(dialog.hasAttribute('data-closing')).toBe(true);
+  });
+
+  it('T30-D4: cancel on the dialog closes it once; cancel from a child does not', () => {
+    const onClose = vi.fn();
+    render(<TestDialogHost initialOpen onCloseSpy={onClose} />);
+    const dialog = screen.getByRole('dialog', { name: 'Okno' }) as HTMLDialogElement;
+
+    fireEvent(screen.getByLabelText('Pole'), new Event('cancel', { bubbles: true }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(dialog.open).toBe(true);
+
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(dialog.open).toBe(false);
   });
 });

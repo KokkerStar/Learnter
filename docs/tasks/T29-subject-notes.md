@@ -1,6 +1,6 @@
 # T29 — Podgląd notatek przedmiotu bez sesji
 
-**Status:** approved (zlecone przez Dawida 2026-12-24; specyfikacja i wdrożenie w jednym PR, akceptacja decyzji = merge)
+**Status:** done (PR #82)
 
 ## Cel
 

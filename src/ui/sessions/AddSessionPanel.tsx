@@ -68,10 +68,6 @@ export function AddSessionPanel({
 
   return (
     <div className="add-session-panel" onChange={() => setDirty(true)}>
-      <h2 className="section-heading" id="add-session-heading">
-        Dodaj sesję
-      </h2>
-
       {subjectsLoadError ? (
         <p className="app-alert" role="alert">
           {LOAD_ERROR_MESSAGE}

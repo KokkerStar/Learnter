@@ -28,7 +28,9 @@
   --bar-ring: rgba(0, 0, 0, 0.12);
   --radius-sm: 6px;
   --radius-md: 10px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --goal-bar: var(--accent);
   --goal-line-color: var(--text-muted);
 }
@@ -189,35 +191,77 @@ textarea {
   gap: 1.5rem;
 }
 
-.settings-panel > .section-heading {
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
 .app-dialog {
-  width: min(40rem, 100% - 1rem);
-  max-width: calc(100% - 1rem);
-  max-height: calc(100dvh - 1rem);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: 100%;
+  height: fit-content;
+  max-height: calc(100dvh - 2rem);
   padding: 0;
-  margin: auto;
+  margin: auto 0 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-width: 1px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background-color: var(--surface);
   color: var(--text);
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
   box-shadow: var(--shadow-dialog);
+  opacity: var(--dialog-hidden-opacity);
+  transform: var(--dialog-hidden-transform);
+  transition:
+    transform 260ms var(--ease-sheet),
+    opacity 260ms ease;
+  --dialog-hidden-opacity: 1;
+  --dialog-hidden-transform: translateY(100%);
 }
 
-.app-dialog:modal {
-  overscroll-behavior: contain;
+.app-dialog[open] {
+  opacity: 1;
+  transform: translateY(0);
+  transition-duration: 400ms, 260ms;
+}
+
+@starting-style {
+  .app-dialog[open] {
+    opacity: var(--dialog-hidden-opacity);
+    transform: var(--dialog-hidden-transform);
+  }
+}
+
+/* Already closed natively, still leaving the screen (Dialog.tsx). */
+.app-dialog[data-closing] {
+  display: block;
+  z-index: 101;
+  pointer-events: none;
 }
 
 .app-dialog::backdrop {
-  background-color: var(--backdrop);
+  background-color: transparent;
   overflow: hidden;
   overscroll-behavior: contain;
+}
+
+/* Replaces ::backdrop, which disappears at once when the dialog closes. */
+.app-dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background-color: var(--backdrop);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 260ms ease,
+    visibility 0s 260ms;
+}
+
+.app-dialog[open] + .app-dialog-scrim {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .app-dialog-bar {
@@ -226,13 +270,23 @@ textarea {
   z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding: 0.5rem 0.75rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem 0.5rem 1.25rem;
   background-color: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 
+.app-dialog-bar .app-dialog-title {
+  min-width: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
 .app-dialog-close {
+  flex-shrink: 0;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
@@ -384,9 +438,11 @@ textarea {
   text-decoration: none;
 }
 
-.notes-picker-link:hover {
-  border-color: var(--accent);
-  background-color: var(--accent-soft);
+@media (hover: hover) {
+  .notes-picker-link:hover {
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+  }
 }
 
 .notes-picker-text {
@@ -472,11 +528,6 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-}
-
-.start-session-panel > .section-heading {
-  font-size: 1.25rem;
-  font-weight: 700;
 }
 
 .start-session-fieldset {
@@ -1553,8 +1604,10 @@ textarea {
   transition: opacity 120ms ease;
 }
 
-.goals-chart-link:hover .goals-chart-bar {
-  opacity: 0.85;
+@media (hover: hover) {
+  .goals-chart-link:hover .goals-chart-bar {
+    opacity: 0.85;
+  }
 }
 
 .goals-chart-name {
@@ -1579,11 +1632,6 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-}
-
-.goals-history-panel > .section-heading {
-  font-size: 1.25rem;
-  font-weight: 700;
 }
 
 .goals-history-subjects {
@@ -1736,11 +1784,14 @@ textarea {
   transition:
     background-color 120ms ease,
     border-color 120ms ease,
-    color 120ms ease;
+    color 120ms ease,
+    transform 160ms ease-out;
 }
 
-.summary-period-btn:hover:not([aria-pressed='true']) {
-  background-color: var(--surface-muted);
+@media (hover: hover) {
+  .summary-period-btn:hover:not([aria-pressed='true']) {
+    background-color: var(--surface-muted);
+  }
 }
 
 .summary-period-btn[aria-pressed='true'] {
@@ -1846,11 +1897,6 @@ textarea {
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
-}
-
-.stats-panel > .section-heading {
-  font-size: 1.25rem;
-  font-weight: 700;
 }
 
 .stats-empty {
@@ -2300,7 +2346,8 @@ textarea {
   cursor: pointer;
   transition:
     background-color 120ms ease,
-    border-color 120ms ease;
+    border-color 120ms ease,
+    transform 160ms ease-out;
 }
 
 .btn:disabled {
@@ -2313,8 +2360,10 @@ textarea {
   color: var(--accent-text);
 }
 
-.btn-primary:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
 }
 
 .btn-secondary {
@@ -2323,8 +2372,10 @@ textarea {
   border-color: var(--border-strong);
 }
 
-.btn-secondary:hover:not(:disabled) {
-  background-color: var(--surface-muted);
+@media (hover: hover) {
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--surface-muted);
+  }
 }
 
 .btn-ghost {
@@ -2333,9 +2384,11 @@ textarea {
   border-color: var(--border);
 }
 
-.btn-ghost:hover:not(:disabled) {
-  background-color: var(--surface-muted);
-  color: var(--text);
+@media (hover: hover) {
+  .btn-ghost:hover:not(:disabled) {
+    background-color: var(--surface-muted);
+    color: var(--text);
+  }
 }
 
 .btn-danger {
@@ -2344,8 +2397,10 @@ textarea {
   border-color: var(--danger-border);
 }
 
-.btn-danger:hover:not(:disabled) {
-  border-color: var(--danger);
+@media (hover: hover) {
+  .btn-danger:hover:not(:disabled) {
+    border-color: var(--danger);
+  }
 }
 
 .empty-state {
@@ -2702,6 +2757,50 @@ textarea {
   gap: 0.5rem;
 }
 
+/* Press feedback: starts on touch-down, follows hover rules so it wins over them. */
+.btn,
+.summary-period-btn,
+.notes-picker-link,
+.start-session-option,
+.goals-chart-link {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active:not(:disabled),
+.summary-period-btn:active {
+  transform: scale(0.97);
+  transition-duration: 0s, 0s, 80ms;
+}
+
+.summary-period-btn:active {
+  transition-duration: 0s, 0s, 0s, 80ms;
+}
+
+.btn-primary:active:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
+.btn-secondary:active:not(:disabled),
+.btn-ghost:active:not(:disabled),
+.summary-period-btn:active:not([aria-pressed='true']) {
+  background-color: var(--surface-muted);
+}
+
+.btn-danger:active:not(:disabled) {
+  border-color: var(--danger);
+}
+
+.notes-picker-link:active,
+.start-session-option:active {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.goals-chart-link:active .goals-chart-bar {
+  opacity: 0.7;
+}
+
 @media (min-width: 560px) {
   .app-shell {
     padding: 1.25rem 1.5rem 3.5rem;
@@ -2884,6 +2983,18 @@ textarea {
   }
 }
 
+@media (min-width: 640px) {
+  .app-dialog {
+    width: min(40rem, 100% - 1rem);
+    max-height: calc(100dvh - 1rem);
+    margin: auto;
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    --dialog-hidden-opacity: 0;
+    --dialog-hidden-transform: translateY(8px) scale(0.97);
+  }
+}
+
 @media (min-width: 1024px) {
   .app-shell {
     max-width: 64rem;
@@ -2945,5 +3056,21 @@ textarea {
   .goals-chart-bar,
   .summary-period-btn {
     transition: none;
+  }
+
+  .btn:active:not(:disabled),
+  .summary-period-btn:active {
+    transform: none;
+  }
+
+  .app-dialog {
+    --dialog-hidden-opacity: 0;
+    --dialog-hidden-transform: none;
+  }
+
+  .app-dialog,
+  .app-dialog[open] {
+    transform: none;
+    transition: opacity 200ms ease;
   }
 }

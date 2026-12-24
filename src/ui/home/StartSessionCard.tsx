@@ -58,6 +58,7 @@ export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React
   const [topicStatus, setTopicStatus] = useState<string | null>(null);
   const [notesOpen, setNotesOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [optionsMounted, setOptionsMounted] = useState(false);
   const [startError, setStartError] = useState(false);
   const [, forceTick] = useReducer((count: number) => count + 1, 0);
   const openingRef = useRef(false);
@@ -124,6 +125,7 @@ export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React
     openingRef.current = false;
     setSelectedId(defaultId);
     setStartError(false);
+    setOptionsMounted(true);
     setOpen(true);
   }
 
@@ -294,22 +296,19 @@ export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React
 
       <Dialog
         open={open}
+        title="Start sesji"
         labelledBy="start-session-heading"
         initialFocus="input:checked"
         onClose={closeDialog}
       >
         <div className="start-session-panel">
-          <h2 id="start-session-heading" className="section-heading">
-            Start sesji
-          </h2>
-
           {startError ? (
             <p className="app-alert" role="alert">
               {START_ERROR_MESSAGE}
             </p>
           ) : null}
 
-          {open ? (
+          {optionsMounted ? (
             <fieldset className="start-session-fieldset">
               <legend className="start-session-legend">Przedmiot</legend>
               <div className="start-session-options">
