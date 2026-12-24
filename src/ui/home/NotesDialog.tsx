@@ -63,19 +63,15 @@ export function NotesDialog({ open, subjects, onClose }: NotesDialogProps): Reac
   );
 
   return (
-    <Dialog open={open} labelledBy={headingId} onClose={onClose}>
+    <Dialog open={open} title="Notatki przedmiotów" labelledBy={headingId} onClose={onClose}>
       <div className="start-session-panel">
-        <h2 id={headingId} className="section-heading">
-          Notatki przedmiotów
-        </h2>
-
         {loadError ? (
           <p className="app-alert" role="alert">
             {LOAD_ERROR_MESSAGE}
           </p>
         ) : null}
 
-        {open && (counts !== null || loadError) ? (
+        {counts !== null || loadError ? (
           activeSubjects.length + archivedSubjects.length === 0 ? (
             <p className="topics-empty">Brak notatek.</p>
           ) : (

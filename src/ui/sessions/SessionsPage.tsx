@@ -136,10 +136,6 @@ export function SessionsPage() {
 
   return (
     <section className="sessions-section" aria-labelledby="sessions-heading">
-      <h2 className="section-heading" id="sessions-heading">
-        Historia sesji
-      </h2>
-
       {hasLoadError ? (
         <p className="app-alert" role="alert">
           {LOAD_ERROR_MESSAGE}

@@ -90,10 +90,6 @@ export function StatsPanel({ active }: { active: boolean }): React.JSX.Element {
 
   return (
     <div className="stats-panel">
-      <h2 id="stats-heading" className="section-heading">
-        Statystyki
-      </h2>
-
       {loadError ? (
         <p className="app-alert" role="alert">
           {LOAD_ERROR_MESSAGE}
